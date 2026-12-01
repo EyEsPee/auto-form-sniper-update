@@ -1,11 +1,11 @@
 {
-  "version": "1.0.9",
-  "versionCode": 9,
+  "version": "1.0.4",
+  "versionCode": 2,
   "url": "",
   "page": "",
-  "notes": "这是一条测试更新说明。\n修复了若干问题，提升了稳定性。",
+  "notes": "",
   "sha256": "",
-  "size": 646777,
+  "size": 0,
   "force": false,
   "publishedAt": "2026-12-01"
 }
