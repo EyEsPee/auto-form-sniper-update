@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-state="empty" data-theme="auto">
+<head>
+<script>
+/* 原生环境判定：必须在 CSS 布局前执行，所以放 head 最前面 */
+(function () {
+  var native = (typeof window.Native !== 'undefined');
+  if (native) {
+    document.documentElement.setAttribute('data-native', '1');
+  }
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="dsh-design" content="app">
+<meta name="dsh-states" content="idle:待开始, ready:已挂起, done:成功, fail:失败, empty:未解析">
+<title>抢 · 定时表单助手</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="icons.css">
+<style>
+  /* ---------- 表单折叠：收起时只留一行摘要 ---------- */
+  .form-body { display: block; margin-top: var(--sp-3); }
+
+  /* 全程都不收起表单：开始前、挂起中、成功/失败都一样 */
+  /* （用户要求：全程一页，信息一直在） */
+
+  /* 收起后右上角给出「改」的提示 */
+  #btnEditTime { display: none; }
+  [data-state="ready"] #btnEditTime { display: inline-flex; }
+
+  /* ---------- 各状态下的主按钮 ---------- */
+  [data-state="ready"] .btn-primary { background: var(--surface-2); color: var(--text-2); }
+
+  
+  /* 倒计时：全程同字体同尺寸，只有颜色变 */
+
+  /* ---------- 成功 / 失败：其他一模一样，只有倒计时数字变成结果 ---------- */
+  /* 表单卡、指标、日志全部保留，和按开始前完全一致 */
+
+  /* 只隐藏上面那行小状态字，避免「成功」重复出现两次 */
+  [data-state="done"] .hero-status,
+  [data-state="fail"] .hero-status { display: none; }
+
+  /* 结果大字：和倒计时同尺寸，位置不动 */
+
+  /* 「距离开放还有」换成结果说明 */
+  [data-state="done"] .hero-label,
+  [data-state="fail"] .hero-label {
+    font-size: var(--fs-sm);
+    color: var(--text-2);
+  }
+
+
+
+  /* ---------- 空状态：未解析 ---------- */
+  [data-state="empty"] .metrics,
+  [data-state="empty"] .card { display: none; }
+  [data-state="empty"] .hero { padding-top: 96px; }
+  /* empty（还没解析）：只是引导语，字小一点 */
+
+  /* ---------- 停止按钮：只在挂起时出现 ---------- */
+  .btn-ghost { display: none; }
+  [data-state="ready"] .btn-ghost { display: block; }
+  /* 登录 pill 可点 */
+  .pill.clickable { cursor: pointer; }
+  .pill.clickable:active { opacity: .7; }
+</style>
+<script src="theme.js"></script>
+<script src="bridge.js"></script>
+</head>
+<body>
+<div class="phone">
+
+  <!-- ============ 系统状态栏 ============ -->
+  <div class="statusbar">
+    <span>16:26</span>
+    <span class="icons">
+      <svg class="icon icon-xs" viewBox="0 0 24 24"><path d="M2 20v-4M7 20v-8M12 20v-12M17 20V4" stroke-width="2.4"/></svg>
+      <svg class="icon icon-xs" viewBox="0 0 24 24" style="width:15px;height:12px"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 15.8a5.6 5.6 0 0 1 7 0"/><circle cx="12" cy="19.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+      <svg class="icon icon-xs" viewBox="0 0 24 24" style="width:24px;height:12px"><rect x="2" y="7" width="17" height="10" rx="2.6"/><path d="M22 11v2"/><rect x="4.2" y="9.2" width="11" height="5.6" rx="1.4" fill="currentColor" stroke="none"/></svg>
+    </span>
+  </div>
+
+  <!-- ============ 顶栏 ============ -->
+  <div class="appbar">
+    <span class="title" id="formName">未解析表单</span>
+    <span class="clock" id="clock">--:--:--</span>
+    <span class="pill clickable" id="loginPill">检测中</span>
+    <a class="icon-btn" href="settings.html" aria-label="设置">
+      <svg class="icon icon-md" viewBox="0 0 24 24" ><circle cx="12" cy="12" r="3.2"/><path d="M19.4 14.5a1.7 1.7 0 0 0 .34 1.87l.06.06a2.06 2.06 0 1 1-2.91 2.91l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2.06 2.06 0 1 1-4.12 0v-.1a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2.06 2.06 0 1 1-2.91-2.91l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2.06 2.06 0 1 1 0-4.12h.1a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2.06 2.06 0 1 1 2.91-2.91l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2.06 2.06 0 1 1 4.12 0v.1a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2.06 2.06 0 1 1 2.91 2.91l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.03H21a2.06 2.06 0 1 1 0 4.12h-.1a1.7 1.7 0 0 0-1.5 1.03Z"/></svg>
+    </a>
+  </div>
+  <!-- 灵动岛让位：这一层只是撑高，不显示内容 -->
+  <div style="height:0"></div>
+
+  <!-- ============ 主内容 ============ -->
+  <div class="main">
+
+    <!-- 倒计时主区：idle 显示引导，其他状态显示数字 -->
+    <div class="hero" id="hero">
+      <div class="hero-status" id="statusText">待开始</div>
+      <div class="hero-time" id="countdown">等待解析</div>
+      <div class="hero-label" id="heroLabel">粘表单链接开始</div>
+    <div class="hero-lead" id="heroLead">自动提前 · 解析后按实测网络计算</div>
+    </div>
+
+    <!-- 关键指标 -->
+    <div class="metrics">
+      <div class="metric">
+        <div class="k">发送时刻</div>
+        <div class="v" id="mFire">—</div>
+      </div>
+      <div class="metric">
+        <div class="k">到点用时</div>
+        <div class="v" id="mDone">—</div>
+      </div>
+      <div class="metric">
+        <div class="k">已填</div>
+        <div class="v" id="mCount">—</div>
+      </div>
+    </div>
+
+    <!-- 表单卡 -->
+    <div class="card" id="formCard">
+      <div class="card-head">
+        <span class="card-title">表单</span>
+        <span class="card-meta">
+          <span id="openTime">开放时间 —</span>
+          <button class="btn-sm" id="btnEditTime">
+            <svg class="icon icon-xs" viewBox="0 0 24 24" ><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            改
+          </button>
+        </span>
+      </div>
+
+      <div class="form-body">
+        <input class="input" id="link" placeholder="贴 WPS 或腾讯文档表单链接" value="" style="margin-top:var(--sp-3)">
+        <div class="btn-row" style="margin-top:var(--sp-2)">
+          <button class="btn" id="btnPaste">粘贴</button>
+          <button class="btn" id="btnScan">
+            <svg class="icon icon-xs" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3M20 14v3M14 20h3M20 20v.5"/></svg>
+            图片
+          </button>
+          <button class="btn" id="btnParse">解析</button>
+        </div>
+
+        <!-- 题目（解析后填入） -->
+        <div id="fields" style="margin-top:var(--sp-3)"></div>
+      </div>
+    </div>
+
+    <!-- 高级 + 日志：合成一条细线区，不各占一张卡 -->
+    <div class="card flat" id="logCard" style="margin-bottom:var(--sp-3)">
+
+      <!-- 日志折叠 -->
+      <div class="sum-row">
+        <span class="sum-title">日志</span>
+        <span class="sum-tools">
+          <a class="btn-sm" href="log.html">
+            <svg class="icon icon-xs" viewBox="0 0 24 24" ><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+            完整
+          </a>
+          <button class="btn-sm btn-sm-ghost" id="btnClearMain">清空</button>
+        </span>
+      </div>
+      <div class="sum-body" hidden>
+        <div class="log" id="logBox"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============ 底部 ============ -->
+  <div class="footer">
+    <button class="btn-primary" id="btnStart">开始等待并提交</button>
+    <button class="btn-ghost" id="btnStop">停止</button>
+  </div>
+
+</div>
+<script>
+// 日志：默认贴底显示最新；有新内容自动跟随；用户手动拖动后停止跟随
+(function () {
+  var box = document.getElementById('logBox');
+  if (!box) return;
+  var STICK = 24;
+  var follow = true;
+
+  function atBottom() {
+    return box.scrollHeight - box.scrollTop - box.clientHeight <= STICK;
+  }
+  function toEnd(smooth) {
+    box.scrollTo({ top: box.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+  }
+
+  // 用户拖动 → 停跟随；拖回底部 → 恢复
+  box.addEventListener('scroll', function () {
+    var b = atBottom();
+    if (follow && !b) follow = false;
+    else if (!follow && b) follow = true;
+  }, { passive: true });
+
+  box.addEventListener('touchstart', function () {
+    if (follow) follow = false;
+  }, { passive: true });
+
+  // 给外部用：加一行日志
+  window.DSHSmallLog = {
+    append: function (time, text, kind) {
+      var d = document.createElement('div');
+      d.className = kind || '';
+      d.innerHTML = '<span class="t">' + time + '</span>  ' + text;
+      box.appendChild(d);
+      if (follow) toEnd(false);
+    },
+    followed: function () { return follow; }
+  };
+
+  toEnd(false);
+
+  // 清空按钮
+  var btnClear = document.getElementById('btnClearMain');
+  if (btnClear) {
+    btnClear.addEventListener('click', function () {
+      box.innerHTML = '<span class="t">已清空</span>';
+      follow = true;
+      toEnd(false);
+    });
+  }
+})();
+
+// 折叠：点标题行开合
+document.querySelectorAll('.sum-row').forEach(function (row) {
+  row.addEventListener('click', function () {
+    var body = row.nextElementSibling;
+    if (!body) return;
+    var open = body.hasAttribute('hidden');
+    if (open) body.removeAttribute('hidden');
+    else body.setAttribute('hidden', '');
+    row.classList.toggle('is-open', open);
+  });
+});
+</script>
+
+
+<script>
+/* ============================================================
+   主屏：真实数据驱动
+   状态来源：window.onNative('state', {...})
+   ============================================================ */
+(function () {
+  var root = document.documentElement;
+
+  // 需要操作的元素
+  var el = {
+    formName:   document.getElementById('formName'),
+    clock:      document.getElementById('clock'),
+    loginPill:  document.getElementById('loginPill'),
+    statusText: document.getElementById('statusText'),
+    countdown:  document.getElementById('countdown'),
+    heroLabel:  document.getElementById('heroLabel'),
+    heroLead:   document.getElementById('heroLead'),
+    mFire:      document.getElementById('mFire'),
+    mDone:      document.getElementById('mDone'),
+    mCount:     document.getElementById('mCount'),
+    openTime:   document.getElementById('openTime'),
+    link:       document.getElementById('link'),
+    fields:     document.getElementById('fields'),
+    logBox:     document.getElementById('logBox'),
+    btnStart:   document.getElementById('btnStart'),
+    btnStop:    document.getElementById('btnStop'),
+    btnParse:   document.getElementById('btnParse'),
+    btnScan:    document.getElementById('btnScan'),
+    btnPaste:   document.getElementById('btnPaste'),
+    btnEditTime:document.getElementById('btnEditTime'),
+    btnClearMain: document.getElementById('btnClearMain')
+  };
+
+  // ---------- 倒计时（每 500ms 刷） ----------
+  var targetMs = 0;
+  var serverOffset = 0;
+  var lastState = 'idle';
+  var curPlatform = 'wps';
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  // 题目文本进 HTML 前转义，避免引号/尖括号把结构搞坏
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function fmtLeft(ms) {
+    if (ms <= 0) return '00:00';
+    var sec = Math.floor(ms / 1000);
+    var h = Math.floor(sec / 3600);
+    var m = Math.floor((sec % 3600) / 60);
+    var s = sec % 60;
+    return h > 0 ? h + ':' + pad(m) + ':' + pad(s) : pad(m) + ':' + pad(s);
+  }
+
+  /** 顶栏服务器时钟：每秒走一次（不依赖原生推送） */
+  function tickClock() {
+    if (!el.clock) return;
+    var d = new Date(Date.now() + serverOffset);
+    el.clock.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes())
+                         + ':' + pad(d.getSeconds());
+  }
+
+  // 是否已经过了发射时刻（等待服务端结果）
+  var firing = false;
+
+  function tickCountdown() {
+    tickClock();
+    if (!targetMs) return;
+    if (lastState !== 'ready' && lastState !== 'idle') return;
+
+    var now = Date.now() + serverOffset;
+    var left = targetMs - now;
+
+    if (left > 0) {
+      el.countdown.textContent = fmtLeft(left);
+      firing = false;
+      el.statusText.textContent = '';
+      el.heroLabel.textContent = '距离开放还有';
+    } else if (lastState === 'idle') {
+      // idle 但目标时间已过：不能假装在等
+      el.countdown.textContent = '错过了';
+      el.statusText.textContent = '';
+      el.heroLabel.textContent = '这个时间已经过去了';
+      firing = false;
+    } else {
+      // 归零：不显示 00:00 冻结，改成「发射中」+ 已过时间
+      if (!firing) {
+        firing = true;
+        el.statusText.textContent = '';
+        el.heroLabel.textContent = '已经发出去了';
+      }
+      var passed = -left;
+      el.countdown.textContent = '等' + (passed >= 1000
+        ? (passed / 1000).toFixed(1) + 's'
+        : Math.round(passed) + 'ms');
+    }
+    document.getElementById('hero').classList.toggle('is-urgent',
+      left > 0 && left <= 60000);
+  }
+
+  // 题目列表的结构指纹：结构没变就不重建 DOM（否则页面会抖）
+  var fieldsSig = '';
+  var fieldEls = [];   // 按顺序存每行的 input / 选项容器
+
+  function calcFieldsSig(list) {
+    return list.map(function (f) {
+      return (f.qid || '') + '|' + (f.title || '') + '|' + (f.kind || '') +
+             '|' + (f.options || []).join(',');
+    }).join('~');
+  }
+
+  // ---------- 渲染整个状态 ----------
+  function render(st) {
+    if (!st) return;
+    lastState = st.state || 'idle';
+    curPlatform = st.platform || curPlatform;
+    root.setAttribute('data-state', lastState);
+
+    // 顶栏
+    if (st.formName) el.formName.textContent = st.formName;
+    if (st.loggedIn === true) {
+      el.loginPill.className = 'pill ok clickable';
+      el.loginPill.innerHTML = '<i class="dot"></i>已登录';
+    } else if (st.loggedIn === false) {
+      el.loginPill.className = 'pill bad clickable';
+      el.loginPill.innerHTML = '<i class="dot"></i>未登录';
+    } else {
+      el.loginPill.className = 'pill clickable';
+      el.loginPill.textContent = '检测中';
+    }
+
+    // 服务器时间
+    if (st.serverTime) el.clock.textContent = st.serverTime;
+
+    // 倒计时区
+    serverOffset = st.serverOffsetMs || 0;
+    targetMs = st.targetAt || 0;
+
+    var txt = {
+      idle:  { status: '待开始',  label: '粘表单链接开始',  lead: '自动提前 · 解析后按实测网络计算' },
+      ready: { status: '已挂起',  label: '距离开放还有',    lead: '' },
+      done:  { status: '成功',    label: st.doneLabel || '', lead: st.doneLead || '' },
+      fail:  { status: '失败',    label: st.failLabel || '', lead: st.failLead || '' },
+      empty: { status: '待开始',  label: '粘表单链接开始',  lead: '' }
+    };
+    var t = txt[lastState] || txt.idle;
+
+    el.statusText.textContent = t.status;
+    el.heroLabel.textContent = t.label;
+
+    if (lastState === 'ready') {
+      el.heroLead.innerHTML = st.leadText || '';
+      var leftNow = targetMs - (Date.now() + serverOffset);
+      if (leftNow > 0) {
+        el.countdown.textContent = fmtLeft(leftNow);
+        el.statusText.textContent = '';
+        el.heroLabel.textContent = '距离开放还有';
+      } else {
+        // 已过发射时刻：保持在挂起界面，只把数字换成「等结果」
+        firing = true;
+        el.statusText.textContent = '';
+        el.heroLabel.textContent = '已经发出去了';
+        var passedNow = -leftNow;
+        el.countdown.textContent = '等' + (passedNow >= 1000
+          ? (passedNow / 1000).toFixed(1) + 's'
+          : Math.round(passedNow) + 'ms');
+      }
+    } else if (lastState === 'done' || lastState === 'fail') {
+      el.countdown.textContent = lastState === 'done' ? '成功' : '失败';
+      el.heroLabel.textContent = (lastState === 'done') ? '提交成功' : '没提交成功';
+      el.heroLead.innerHTML = t.lead;
+    } else if (targetMs > 0) {
+      // 已解析、有目标时间
+      var lft = targetMs - (Date.now() + serverOffset);
+      el.countdown.classList.add('is-num');
+      el.heroLead.innerHTML = '自动提前 · 单程 ' + (st.oneWayMs || 0) + 'ms';
+      if (lft > 0) {
+        el.statusText.textContent = '';
+        el.heroLabel.textContent = '距离开放还有';
+        el.countdown.textContent = fmtLeft(lft);
+      } else {
+        el.statusText.textContent = '';
+        el.heroLabel.textContent = '这个时间已经过去了';
+        el.countdown.textContent = '错过了';
+      }
+    } else {
+      el.countdown.textContent = '等待解析';
+      el.countdown.classList.remove('is-num');
+      el.heroLead.innerHTML = t.lead;
+    }
+
+    // 指标
+    el.mFire.textContent  = st.fireAt || '—';
+    el.mDone.textContent  = st.costMs ? st.costMs + 'ms' : '—';
+    el.mCount.textContent = st.filled != null ? st.filled : '—';
+
+    // 开放时间
+    el.openTime.textContent = '开放时间 ' + (st.targetText || '—');
+
+    // 表单链接
+    if (st.link && el.link.value !== st.link) el.link.value = st.link;
+
+    // 题目
+    if (st.fields && st.fields.length) {
+      var sig = calcFieldsSig(st.fields);
+
+      // 结构没变：只同步值，不动 DOM
+      if (sig === fieldsSig && fieldEls.length === st.fields.length) {
+        st.fields.forEach(function (f, i) {
+          var slot = fieldEls[i] || {};
+          if (slot.input) {
+            // 用户正在输入时不覆盖
+            if (document.activeElement !== slot.input &&
+                slot.input.value !== (f.value || '')) {
+              slot.input.value = f.value || '';
+            }
+          } else if (slot.box) {
+            slot.box.querySelectorAll('.opt').forEach(function (x) {
+              var on = String(f.value || '').split('/')
+                .map(function (t) { return t.trim(); }).filter(Boolean)
+                .indexOf(x.textContent) >= 0;
+              x.classList.toggle('on', on);
+            });
+          }
+        });
+      } else {
+        // 结构变了：整块重建
+        fieldsSig = sig;
+        fieldEls = [];
+        el.fields.innerHTML = '';
+        st.fields.forEach(function (f, i) {
+          var row = document.createElement('div');
+          row.className = 'field';
+          var label = '<span class="field-label">' + (i + 1) + '. ' + esc(f.title || '') + '</span>';
+          var kind = (f.kind || '').toUpperCase();
+          var opts = f.options || [];
+
+          // 单选 / 下拉
+          if ((kind === 'RADIO' || kind === 'SELECT') && opts.length) {
+            row.innerHTML = label + '<div class="opt-row"></div>';
+            var rbox = row.querySelector('.opt-row');
+            opts.forEach(function (o) {
+              var b = document.createElement('button');
+              b.className = 'opt' + (f.value === o ? ' on' : '');
+              b.textContent = o;
+              b.addEventListener('click', function () {
+                rbox.querySelectorAll('.opt').forEach(function (x) { x.classList.remove('on'); });
+                b.classList.add('on');
+                Bridge.saveField(f.qid, f.title, o);
+              });
+              rbox.appendChild(b);
+            });
+            el.fields.appendChild(row);
+            fieldEls.push({ box: rbox });
+            return;
+          }
+
+          // 多选
+          if (kind === 'CHECKBOX' && opts.length) {
+            row.innerHTML = label + '<div class="opt-row"></div>';
+            var cbox = row.querySelector('.opt-row');
+            var vals = (f.value || '').split('/').map(function (t) { return t.trim(); }).filter(Boolean);
+            opts.forEach(function (o) {
+              var b = document.createElement('button');
+              b.className = 'opt' + (vals.indexOf(o) >= 0 ? ' on' : '');
+              b.textContent = o;
+              b.addEventListener('click', function () {
+                b.classList.toggle('on');
+                var cur = [];
+                cbox.querySelectorAll('.opt.on').forEach(function (x) { cur.push(x.textContent); });
+                Bridge.saveField(f.qid, f.title, cur.join('/'));
+              });
+              cbox.appendChild(b);
+            });
+            el.fields.appendChild(row);
+            fieldEls.push({ box: cbox });
+            return;
+          }
+
+          // 文本题
+          row.innerHTML = label +
+            '<input class="field-input" data-qid="' + (f.qid || '') + '"' +
+            ' data-title="' + esc(f.title || '') + '" value="' + esc(f.value || '') + '">';
+          var inp = row.querySelector('input');
+          inp.addEventListener('change', function () {
+            Bridge.saveField(this.getAttribute('data-qid'),
+                             this.getAttribute('data-title'),
+                             this.value);
+          });
+          el.fields.appendChild(row);
+          fieldEls.push({ input: inp });
+        });
+      }
+    }
+
+    // 显示运行日志开关
+    var logCard = document.getElementById('logCard');
+    if (logCard) logCard.style.display = (st.showLog === false) ? 'none' : '';
+
+    // 主按钮文案
+    // 一人一次的表单，成功后就不能再提交了
+    var once = (st.checkOnce === true);
+    var alreadyFilled = (st.myCount > 0) || st.canRetry === false;
+
+    var btnText;
+    if (lastState === 'ready') {
+      btnText = '已挂起，等待到点';
+    } else if (lastState === 'done') {
+      btnText = once ? '已经填过了' : '再提交一次';
+    } else if (lastState === 'fail') {
+      btnText = once && alreadyFilled ? '已经填过了' : '重新提交';
+    } else if (once && alreadyFilled) {
+      btnText = '你已经填过了';
+    } else {
+      btnText = '开始等待并提交';
+    }
+
+    el.btnStart.textContent = btnText;
+    // 挂起中、或「一人一次且已填过」→ 禁用
+    el.btnStart.disabled = (lastState === 'ready') || (once && alreadyFilled);
+  }
+
+  // ---------- 日志 ----------
+  function addLog(time, text, kind) {
+    if (!el.logBox) return;
+    var d = document.createElement('div');
+    d.className = kind || '';
+    d.innerHTML = '<span class="t">' + time + '</span>  ' + text;
+    el.logBox.appendChild(d);
+
+    // 限长，避免无限增长
+    var lines = el.logBox.children;
+    while (lines.length > 200) el.logBox.removeChild(lines[0]);
+
+    // 跟随最新
+    if (followLog) el.logBox.scrollTop = el.logBox.scrollHeight;
+  }
+
+  var followLog = true;
+  if (el.logBox) {
+    el.logBox.addEventListener('scroll', function () {
+      var b = el.logBox;
+      followLog = b.scrollHeight - b.scrollTop - b.clientHeight <= 24;
+    }, { passive: true });
+  }
+
+  // ---------- 按钮 ----------
+  // 解析（按钮和粘贴共用）
+  function doParse(auto) {
+    var link = (el.link.value || '').trim();
+    if (!link) {
+      if (!auto) addLog(nowStr(), '先填表单链接', 'er');
+      return;
+    }
+    Bridge.parse(link);
+    if (el.btnParse) {
+      el.btnParse.disabled = true;
+      el.btnParse.textContent = '解析中';
+      setTimeout(function () {
+        el.btnParse.disabled = false;
+        el.btnParse.textContent = '解析';
+      }, 3000);
+    }
+  }
+
+  // 剪贴板内容像不像表单链接
+  function looksLikeForm(t) {
+    if (!t) return false;
+    return /f\.wps\.cn|kdocs\.cn|docs\.qq\.com|\/g\//.test(t);
+  }
+
+  if (el.btnParse) el.btnParse.addEventListener('click', function () { doParse(false); });
+
+  // 从相册选二维码图片解码
+  if (el.btnScan) el.btnScan.addEventListener('click', function () {
+    if (window.Native && Native.scanQr) {
+      addLog(nowStr(), '打开相册选二维码…', 'ok');
+      Native.scanQr();
+    } else {
+      addLog(nowStr(), '这个版本不支持选图片', 'er');
+    }
+  });
+
+  // 扫码结果回来
+  Bridge.on('qr', function (d) {
+    if (d && d.ok && d.text) {
+      el.link.value = String(d.text).trim();
+      addLog(nowStr(), '二维码解析成功', 'ok');
+      if (looksLikeForm(d.text)) doParse(true);
+    } else {
+      addLog(nowStr(), '没读到二维码' + (d && d.msg ? '：' + d.msg : ''), 'er');
+    }
+  });
+
+  if (el.btnPaste) el.btnPaste.addEventListener('click', function () {
+    // 先走原生剪贴板：WebView 在 file:// 下 navigator.clipboard 经常直接拒绝
+    var nativeText = '';
+    try {
+      if (window.Native && Native.readClipboard) nativeText = Native.readClipboard() || '';
+    } catch (e) {
+      nativeText = '';
+    }
+    if (nativeText) {
+      el.link.value = nativeText.trim();
+      addLog(nowStr(), '已从剪贴板粘贴', 'ok');
+      if (looksLikeForm(nativeText)) {
+        addLog(nowStr(), '自动解析…', 'ok');
+        doParse(true);
+      }
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function (t) {
+        if (t) {
+          el.link.value = t.trim();
+          addLog(nowStr(), '已从剪贴板粘贴', 'ok');
+          if (looksLikeForm(t)) {
+            addLog(nowStr(), '自动解析…', 'ok');
+            doParse(true);
+          }
+        } else {
+          addLog(nowStr(), '剪贴板是空的', 'er');
+        }
+      }).catch(function () {
+        addLog(nowStr(), '读不到剪贴板，请长按输入框手动粘贴', 'er');
+      });
+      return;
+    }
+    addLog(nowStr(), '读不到剪贴板，请长按输入框手动粘贴', 'er');
+  });
+
+  if (el.btnStart) el.btnStart.addEventListener('click', function () {
+    if (lastState === 'ready') return;
+    var iso = targetMs ? new Date(targetMs).toISOString() : '';
+    Bridge.start(iso, 0, true);
+  });
+
+  if (el.btnStop) el.btnStop.addEventListener('click', function () {
+    Bridge.stop();
+  });
+
+  if (el.loginPill) el.loginPill.addEventListener('click', function () {
+    // 当前表单是哪家就登哪家，别在腾讯表单上打开 WPS 登录
+    Bridge.openLogin(curPlatform);
+  });
+
+  if (el.btnEditTime) el.btnEditTime.addEventListener('click', function () {
+    Bridge.pickTime();
+  });
+
+  if (el.btnClearMain) el.btnClearMain.addEventListener('click', function () {
+    el.logBox.innerHTML = '';
+    followLog = true;
+    Bridge.clearLog();
+  });
+
+  function nowStr() {
+    var d = new Date();
+    return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()) + '.' +
+           String(d.getMilliseconds()).padStart(3, '0');
+  }
+
+  // ---------- 接原生事件 ----------
+  Bridge.on('state', render);
+  Bridge.on('log', function (d) {
+    addLog(d.time || nowStr(), d.text || '', d.kind || '');
+  });
+  Bridge.on('clock', function (d) {
+    if (d.text) el.clock.textContent = d.text;
+  });
+
+  // 启动：拉一次状态
+  var st0 = Bridge.getState();
+  if (st0) render(st0);
+
+  // 倒计时 + 顶栏时钟：统一 500ms 跑
+  setInterval(tickCountdown, 500);
+  tickClock();
+
+  // 安全区钉死：env(safe-area-inset-*) 会随系统栏显隐变（打开相册时系统栏隐藏，
+  // 底部安全区 34px -> 0），导致 footer 高度变、整页上下移。
+  // 启动时量一次，写成固定 px，之后永不更新。
+  (function () {
+    var rootEl = document.documentElement;
+    var probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;'
+      + 'padding-top:env(safe-area-inset-top,0px);'
+      + 'padding-bottom:env(safe-area-inset-bottom,0px);';
+    document.body.appendChild(probe);
+    var cs = getComputedStyle(probe);
+    var top = parseFloat(cs.paddingTop) || 0;
+    var bot = parseFloat(cs.paddingBottom) || 0;
+    document.body.removeChild(probe);
+    rootEl.style.setProperty('--safe-top', top + 'px');
+    rootEl.style.setProperty('--safe-bot', bot + 'px');
+    if (window.Native && Native.dlog)
+      Native.dlog('__JIT__ 安全区钉死 top=' + top + ' bot=' + bot);
+  })();
+
+  // 高度钉死：启动时把视口高度写进 CSS 变量，之后一律不动。
+  // 只有「宽度变了」说明真的旋转屏幕，才跟着更新。
+  // 高度变化（状态栏显隐、打开相册、弹出键盘）完全不响应 → 绝不重排。
+  (function () {
+    var rootEl = document.documentElement;
+    var h0 = window.innerHeight;
+    var w0 = window.innerWidth;
+    rootEl.style.setProperty('--app-h', h0 + 'px');
+
+    window.addEventListener('resize', function () {
+      var w = window.innerWidth;
+      // 宽度没变 = 不是旋转，直接忽略（哪怕高度差了几百像素）
+      if (w === w0) return;
+      w0 = w;
+      var h = window.innerHeight;
+      rootEl.style.setProperty('--app-h', h + 'px');
+      if (window.Native && Native.dlog)
+        Native.dlog('__JIT__ 旋转，高度更新为 ' + h);
+    });
+  })();
+
+  // 暴露给调试
+  window.__render = render;
+  window.__addLog = addLog;
+})();
+</script>
+</body>
+</html>

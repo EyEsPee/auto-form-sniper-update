@@ -1,0 +1,663 @@
+/* ============================================================
+   共用组件样式
+   深色高级 · 紧凑排版（一屏尽量多显示）
+   ============================================================ */
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  /* 高度钉死在启动时的像素值：系统缩放窗口（开相册浮窗/分屏）时文档高度不变 */
+  height: var(--app-h, 100%);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  position: relative;
+  background-image:
+    radial-gradient(circle at 18% 4%, var(--bg-glow-1) 0, transparent 40%),
+    radial-gradient(circle at 86% 94%, var(--bg-glow-2) 0, transparent 46%);
+}
+
+/* ---------------- 手机画幅 ---------------- */
+.phone {
+  width: 100%;
+  /* 用 absolute 而不是 fixed：fixed 会绑视口，视口被缩放时会重新定位；
+     absolute 绑文档，文档高度已钉死，所以完全不动。 */
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--app-h, 100vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+
+
+
+/* ---------------- 原生环境：隐藏设计稿的假状态栏 ---------------- */
+html[data-native="1"] .statusbar { display: none !important; }
+
+/* 窗口现在铺到状态栏下面（为了系统栏显隐时布局不抖），
+   所以顶栏要把状态栏高度补回来。--sys-top 由原生注入。 */
+html[data-native="1"] .appbar {
+  padding-top: calc(8px + var(--sys-top, 0px));
+}
+
+/* 手机屏幕更紧凑：顶栏贴到状态栏下沿，标题上方不再留一大块 */
+@media (max-width: 480px) {
+  html[data-native="1"] .appbar {
+    align-items: flex-start;
+    padding-top: calc(4px + var(--sys-top, 0px));
+    padding-bottom: 4px;
+  }
+}
+
+/* ---------------- 设计稿里的假状态栏 ---------------- */
+.statusbar {
+  /* 高度 = 基础 28px + 设备顶部安全区（刘海/灵动岛） */
+  flex: 0 0 auto;
+  min-height: calc(28px + var(--safe-top, 0px));   /* 钉死，不用 env()：它会随系统栏显隐变 */
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 var(--sp-4) 6px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  font-weight: 500;
+}
+.statusbar .icons { display: flex; gap: 6px; align-items: center; }
+
+/* ---------------- 顶栏 ---------------- */
+.appbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 8px var(--sp-4) var(--sp-2);
+}
+
+.appbar .title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.pill.ok  { color: var(--ok); }
+.pill.bad { color: var(--text-3); }
+
+.dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.icon-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  /* 图标本身 19px，按钮 44px 会比文字宽 12px 左右，
+     用负边距把视觉重量拉回文字基准线，但左右对称 */
+  margin-left: -2px;
+  margin-right: -12px;
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  text-decoration: none;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .icon-btn:hover { background: var(--surface-2); color: var(--text); }
+}
+.icon-btn:active { background: var(--surface-3); }
+
+.clock {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  letter-spacing: .01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- 主内容区 ---------------- */
+/* 关键：内容矮时这个容器照样撑满（flex:1），但不会出现滚动条；
+   只有内容高过容器，overflow-y:auto 才真的滚 */
+.main {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 var(--sp-4);
+  padding-bottom: 0;
+  scrollbar-width: none;          /* Firefox：完全隐藏 */
+  -ms-overflow-style: none;       /* 老 Edge：完全隐藏 */
+  overscroll-behavior: none;      /* 关掉橡皮筋回弹 */
+  /* 让内部元素能纵向铺开 */
+  display: flex;
+  flex-direction: column;
+}
+
+.main::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* 内容末尾的呼吸空间：用子块 margin（不会额外撑出滚动） */
+.main > *:last-child { margin-bottom: var(--sp-3); }
+
+/* ---------------- 倒计时主区（压缩） ---------------- */
+.hero {
+  padding: var(--sp-2) 0 var(--sp-3);
+  text-align: center;
+  /* 整体高度写死：里面文字怎么变都不推动下面内容 */
+  height: 200px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.hero-status {
+  flex: 0 0 18px;
+  height: 18px;
+  line-height: 18px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  font-weight: 500;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* 每行高度也写死，文字长短不影响布局 */
+.hero-time {
+  flex: 0 0 76px;
+  height: 76px;
+  line-height: 76px;
+  font-family: var(--font-mono);
+  font-size: 64px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums;
+  margin-top: var(--sp-1);
+  color: var(--text);
+  transition: color var(--dur) var(--ease);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.hero-label {
+  flex: 0 0 18px;
+  height: 18px;
+  line-height: 18px;
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  letter-spacing: .02em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.hero-lead {
+  flex: 0 0 16px;
+  height: 16px;
+  line-height: 16px;
+  margin-top: var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  letter-spacing: .01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hero-lead b {
+  color: var(--primary);
+  font-weight: 500;
+}
+
+/* 倒计时最后 1 分钟：金色呼吸 */
+.hero.is-urgent .hero-time {
+  color: var(--primary);
+  animation: breathe 1.1s var(--ease) infinite alternate;
+}
+@keyframes breathe {
+  from { opacity: 1; }
+  to   { opacity: .66; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero.is-urgent .hero-time { animation: none; }
+}
+
+.hero.is-done .hero-time { color: var(--ok); }
+.hero.is-fail .hero-time { color: var(--err); }
+
+/* ---------------- 关键指标行（细线分隔，紧凑） ---------------- */
+.metrics {
+  display: flex;
+  gap: 0;
+  margin-bottom: var(--sp-3);
+  padding: 0 0 var(--sp-3);
+  border-bottom: 1px solid var(--line-soft);
+}
+.metric {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--sp-3);
+  border-left: 1px solid var(--line-soft);
+}
+.metric:first-child { border-left: 0; padding-left: 0; }
+.metric:last-child  { padding-right: 0; }
+
+.metric .k {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  margin-bottom: 2px;
+}
+.metric .v {
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------------- 卡片（紧凑） ---------------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: var(--sp-3);
+  margin-bottom: var(--sp-2);
+  box-shadow: var(--shadow-1);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 24px;
+}
+.card-title {
+  font-size: var(--fs-md);
+  font-weight: 500;
+  color: var(--text);
+  flex: 0 0 auto;
+}
+.card-meta {
+  flex: 1;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------------- 按钮 ---------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.btn:active { transform: scale(.975); }
+/* 只在真正有鼠标的设备上给 hover；触屏点完会「粘住」高亮，看起来像闪了一下 */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { background: var(--surface-3); }
+}
+
+.btn-row { display: flex; gap: var(--sp-2); }
+.btn-row .btn { flex: 1; }
+
+/* ---------------- 底部主按钮 ---------------- */
+.footer {
+  flex: 0 0 auto;
+  /* 底部：常规间距 + 设备安全区（刘海/横条），两者取大 */
+  padding: var(--sp-2) var(--sp-4)
+           max(34px, var(--safe-bot, 0px));   /* 钉死，不用 env() */
+  padding-bottom: calc(max(34px, var(--safe-bot, 0px)) + var(--sys-bot, 0px));
+  background: var(--bg);
+  border-top: 1px solid var(--line-soft);
+}
+
+.btn-primary {
+  width: 100%;
+  height: 50px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--primary);
+  color: var(--text-inv);
+  font-family: var(--font);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: .02em;
+  cursor: pointer;
+  transition: transform var(--dur) var(--ease);
+}
+.btn-primary:active { transform: scale(.982); }
+.btn-primary:disabled {
+  background: var(--surface-2);
+  color: var(--text-2);
+  box-shadow: none;
+  cursor: default;
+}
+
+/* 停止：跟主按钮并列，描边样式，足够醒目 */
+.btn-ghost {
+  display: none;
+  width: 100%;
+  height: 48px;
+  margin-top: var(--sp-2);
+  border: 1px solid var(--err);
+  border-radius: var(--r-lg);
+  background: transparent;
+  color: var(--err);
+  font-family: var(--font);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: .01em;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.btn-ghost:active {
+  background: rgba(185, 28, 28, .12);
+  transform: scale(.982);
+}
+
+/* ---------------- 表单 ---------------- */
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.field-label {
+  flex: 0 0 72px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.field-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-soft);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  outline: none;
+  transition: border-color var(--dur) var(--ease);
+}
+.field-input::placeholder { color: var(--text-3); }
+.field-input:focus { border-color: var(--primary); }
+
+/* 选择题：选项做成可点的胶囊 */
+.opt-row {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.opt {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-soft);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.opt.on {
+  border-color: var(--primary);
+  color: var(--text);
+  background: transparent;
+}
+
+.input {
+  width: 100%;
+  height: 44px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-soft);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  outline: none;
+}
+.input::placeholder { color: var(--text-3); font-family: var(--font); }
+.input:focus { border-color: var(--primary); }
+
+/* ---------------- 日志 ---------------- */
+.log {
+  margin-top: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--log-bg);
+  border: 1px solid var(--line-soft);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  color: var(--log-text);
+  height: 120px;   /* 固定高度：不随内容长高 */
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  scrollbar-width: none;               /* Firefox 隐藏滚动条 */
+  -ms-overflow-style: none;            /* 老 Edge */
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.log::-webkit-scrollbar { display: none; }   /* Chrome/Safari 隐藏 */
+.log .t  { color: var(--log-time); }
+.log .ok { color: var(--ok); }
+.log .er { color: var(--err); }
+.log .hi { color: var(--accent); }
+
+/* ---------------- 折叠卡片 ---------------- */
+.card.flat { padding: 0; }
+
+.sum-row {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  cursor: pointer;
+}
+.sum-row svg { transition: transform var(--dur) var(--ease); }
+.sum-row.is-open svg { transform: rotate(180deg); }
+
+.sum-title {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  font-weight: 500;
+}
+.sum-action {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+
+/* 日志头右侧：完整 + 清空 —— 真按钮 */
+.sum-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-sm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.btn-sm:active { transform: scale(.96); background: var(--surface-3); }
+
+/* 次要按钮：只要描边，不加底色 */
+.btn-sm-ghost {
+  background: transparent;
+  color: var(--text-2);
+}
+.btn-sm-ghost:active { background: var(--surface-2); }
+
+
+.sum-link:active { opacity: .7; }
+
+.sum-body {
+  padding: 0 var(--sp-3) var(--sp-3);
+}
+.sum-body[hidden] { display: none; }
+
+
+/* ---------------- 二级页通用：返回栏 + 分组标题 ---------------- */
+.nav {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 8px var(--sp-4) var(--sp-3);
+}
+
+.nav-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.nav-title {
+  font-family: var(--font);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: -.02em;
+}
+
+.group-label {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  letter-spacing: .02em;
+  padding: 0 var(--sp-1);
+  margin: var(--sp-5) 0 var(--sp-2);
+}
+.group-label:first-of-type { margin-top: var(--sp-2); }
+
+.card.settings { padding: 0; }
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 56px;
+  padding: var(--sp-2) var(--sp-3);
+  border-top: 1px solid var(--line-soft);
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+}
+.item:first-child { border-top: 0; }
+
+.item-main { flex: 1; min-width: 0; }
+.item-title {
+  font-size: var(--fs-md);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.item-sub {
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.item-state {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.item-state.on  { color: var(--ok); }
+.item.danger .item-title { color: var(--err); }
+
+.chev { flex: 0 0 auto; color: var(--text-3); }
+
+
+/* ---------------- 底部安全区占位 ---------------- */
+.safe-spacer {
+  height: var(--safe-bottom);
+  flex: 0 0 auto;
+}

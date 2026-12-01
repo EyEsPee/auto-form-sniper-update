@@ -1,0 +1,180 @@
+/* ============================================================
+   定时表单助手 · 设计变量
+   风格：极简白 —— 大留白、细线、黑白加一点蓝
+   靠字号和留白分层级，不靠色块；蓝色只给链接和选中态
+   主题：浅色（默认）/ 深色，<html data-theme="dark">
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   极简白（默认）
+   ------------------------------------------------------------ */
+:root,
+:root[data-theme="light"] {
+  /* ---------- 底色 / 表面 ---------- */
+  --bg:          #FAFAF9;
+  --surface:     #FFFFFF;
+  --surface-2:   #F4F4F5;
+  --surface-3:   #EBEBED;
+
+  /* 浮层 */
+  --glass:       rgba(255, 255, 255, .84);
+  --glass-line:  rgba(24, 24, 27, .08);
+  --mask:        rgba(250, 250, 249, .86);
+
+  /* 柔光：白底上几乎不要 */
+  --bg-glow-1:   rgba(37, 99, 235, .03);
+  --bg-glow-2:   rgba(24, 24, 27, .02);
+
+  /* ---------- 文字 ---------- */
+  --text:        #18181B;
+  --text-2:      #6B6B73;
+  --text-3:      #70707A;
+  --text-inv:    #FFFFFF;
+
+  /* ---------- 线条 ---------- */
+  --line:        #E4E4E7;
+  --line-soft:   #EDEDF0;
+
+  /* ---------- 主色 / 点缀 ---------- */
+  --primary:     #18181B;   /* 主按钮：近黑 */
+  --primary-dim: #27272A;
+  --accent:      #2563EB;   /* 蓝：只给链接、选中态、大字 */
+  --accent-soft: #EFF4FF;
+
+  /* ---------- 状态 ---------- */
+  --ok:          #15803D;
+  --warn:        #B45309;
+  --err:         #B91C1C;
+  --ok-bg:       #F0FDF4;
+
+  /* ---------- 日志 ---------- */
+  --log-bg:      #FAFAFA;
+  --log-text:    #52525B;
+  --log-time:    #70707A;
+  --log-hi:      #2563EB;
+
+  /* ---------- 阴影（几乎没有） ---------- */
+  --shadow-1:    0 1px 2px rgba(24, 24, 27, .06);
+  --shadow-2:    0 1px 2px rgba(24, 24, 27, .06);
+  --shadow-primary: 0 1px 2px rgba(24, 24, 27, .10);
+
+  /* ---------- 字体（不用衬线） ---------- */
+  --font: "PingFang SC", "HarmonyOS Sans SC", "MiSans",
+          "Microsoft YaHei", system-ui, sans-serif;
+  --font-serif: var(--font);   /* 极简白不设衬线，标题靠字重用 600 */
+  --font-mono: ui-monospace, "SF Mono", "Roboto Mono", Consolas,
+               "Courier New", monospace;
+
+  /* ---------- 字号阶梯 ---------- */
+  --fs-xs:   11px;
+  --fs-sm:   12px;
+  --fs-md:   14px;
+  --fs-lg:   17px;
+  --fs-xl:   22px;
+  --fs-hero: 52px;
+
+  /* ---------- 间距 ---------- */
+  --sp-1:  4px;
+  --sp-2:  8px;
+  --sp-3:  12px;
+  --sp-4:  16px;
+  --sp-5:  24px;
+  --sp-6:  32px;
+  --sp-7:  48px;
+
+  /* ---------- 圆角（统一 10） ---------- */
+  --r-sm:   6px;
+  --r-md:   10px;
+  --r-lg:   10px;
+  --r-pill: 999px;
+
+  /* ---------- 动效 ---------- */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --dur:  200ms;
+
+  /* ---------- 安全区 ---------- */
+  --safe-top:    0px;
+  --safe-bottom: 34px;
+}
+
+/* ------------------------------------------------------------
+   深色 —— 同一套极简语言，换成近黑底 + 亮蓝
+   ------------------------------------------------------------ */
+:root[data-theme="dark"] {
+  --bg:          #09090B;
+  --surface:     #141417;
+  --surface-2:   #1B1B1F;
+  --surface-3:   #242429;
+
+  --glass:       rgba(20, 20, 23, .84);
+  --glass-line:  rgba(250, 250, 250, .08);
+  --mask:        rgba(9, 9, 11, .86);
+
+  --bg-glow-1:   rgba(59, 130, 246, .05);
+  --bg-glow-2:   rgba(250, 250, 250, .02);
+
+  --text:        #FAFAFA;
+  --text-2:      #A1A1AA;
+  --text-3:      #8B8B94;
+  --text-inv:    #09090B;
+
+  --line:        #27272A;
+  --line-soft:   #1E1E22;
+
+  --primary:     #FAFAFA;   /* 深色底上主按钮反白 */
+  --primary-dim: #E4E4E7;
+  --accent:      #60A5FA;
+  --accent-soft: #172033;
+
+  --ok:          #4ADE80;
+  --warn:        #FBBF24;
+  --err:         #F87171;
+  --ok-bg:       #0F2018;
+
+  --log-bg:      #0C0C0E;
+  --log-text:    #A1A1AA;
+  --log-time:    #8B8B94;
+  --log-hi:      #60A5FA;
+
+  --shadow-1:    0 1px 2px rgba(0, 0, 0, .40);
+  --shadow-2:    0 1px 2px rgba(0, 0, 0, .40);
+  --shadow-primary: 0 1px 2px rgba(0, 0, 0, .30);
+}
+
+/* ------------------------------------------------------------
+   跟随系统：系统是深色时用深色
+   ------------------------------------------------------------ */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] {
+    --bg:          #09090B;
+    --surface:     #141417;
+    --surface-2:   #1B1B1F;
+    --surface-3:   #242429;
+    --glass:       rgba(20, 20, 23, .84);
+    --glass-line:  rgba(250, 250, 250, .08);
+    --mask:        rgba(9, 9, 11, .86);
+    --bg-glow-1:   rgba(59, 130, 246, .05);
+    --bg-glow-2:   rgba(250, 250, 250, .02);
+    --text:        #FAFAFA;
+    --text-2:      #A1A1AA;
+    --text-3:      #8B8B94;
+    --text-inv:    #09090B;
+    --line:        #27272A;
+    --line-soft:   #1E1E22;
+    --primary:     #FAFAFA;
+    --primary-dim: #E4E4E7;
+    --accent:      #60A5FA;
+    --accent-soft: #172033;
+    --ok:          #4ADE80;
+    --warn:        #FBBF24;
+    --err:         #F87171;
+    --ok-bg:       #0F2018;
+    --log-bg:      #0C0C0E;
+    --log-text:    #A1A1AA;
+    --log-time:    #8B8B94;
+    --log-hi:      #60A5FA;
+    --shadow-1:    0 1px 2px rgba(0, 0, 0, .40);
+    --shadow-2:    0 1px 2px rgba(0, 0, 0, .40);
+    --shadow-primary: 0 1px 2px rgba(0, 0, 0, .30);
+  }
+}

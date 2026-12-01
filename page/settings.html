@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="auto">
+<head>
+<script>
+/* 原生环境判定：必须在 CSS 布局前执行，所以放 head 最前面 */
+(function () {
+  var native = (typeof window.Native !== 'undefined');
+  if (native) {
+    document.documentElement.setAttribute('data-native', '1');
+  }
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="dsh-design" content="app">
+<title>设置 · 定时表单助手</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="icons.css">
+<style>
+  /* ---------- 设置页专用 ---------- */
+
+
+
+
+
+
+
+
+  /* 开关 */
+  .sw {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 24px;
+    border-radius: var(--r-pill);
+    background: var(--surface-3);
+    position: relative;
+    transition: background var(--dur) var(--ease);
+  }
+  .sw::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--text-2);
+    transition: transform var(--dur) var(--ease), background var(--dur) var(--ease);
+  }
+  .sw.on { background: var(--primary); }
+  .sw.on::after { transform: translateX(16px); background: var(--text-inv); }
+
+  /* 分段选择（主题） */
+  .seg {
+    display: flex;
+    gap: 0;
+    background: var(--surface-2);
+    border-radius: var(--r-md);
+    padding: 3px;
+    flex: 0 0 auto;
+  }
+  .seg span {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: var(--fs-xs);
+    color: var(--text-2);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .seg span.on {
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* 数值输入 */
+  .num {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--line-soft);
+    background: var(--surface-2);
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    color: var(--text-2);
+    min-width: 72px;
+    justify-content: flex-end;
+  }
+  .num i { font-style: normal; color: var(--text-2); font-family: var(--font); }
+
+  /* 右侧显示的值 */
+  .item-val {
+    flex: 0 1 auto;
+    max-width: 46%;
+    font-size: var(--fs-md);
+    color: var(--text-2);
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-right: var(--sp-1);
+  }
+
+  /* 版本号 */
+  .ver {
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--text-3);
+    padding: var(--sp-3) 0 var(--safe-bottom);
+  }
+  .ver b { color: var(--text-2); font-weight: 500; }
+</style>
+<script src="theme.js"></script>
+<script src="bridge.js"></script>
+</head>
+<body>
+<div class="phone">
+
+  <div class="statusbar">
+    <span>16:45</span>
+    <span class="icons">
+      <svg class="icon icon-xs" viewBox="0 0 24 24"><path d="M2 20v-4M7 20v-8M12 20v-12M17 20V4" stroke-width="2.4"/></svg>
+      <svg class="icon icon-xs" viewBox="0 0 24 24" style="width:15px;height:12px"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 15.8a5.6 5.6 0 0 1 7 0"/><circle cx="12" cy="19.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+      <svg class="icon icon-xs" viewBox="0 0 24 24" style="width:24px;height:12px"><rect x="2" y="7" width="17" height="10" rx="2.6"/><path d="M22 11v2"/><rect x="4.2" y="9.2" width="11" height="5.6" rx="1.4" fill="currentColor" stroke="none"/></svg>
+    </span>
+  </div>
+
+  <!-- 返回栏 -->
+  <div class="nav">
+    <a class="nav-back" href="index.html" data-back aria-label="返回">
+      <svg class="icon icon-md" viewBox="0 0 24 24" ><path d="m15 18-6-6 6-6"/></svg>
+    </a>
+    <span class="nav-title">设置</span>
+  </div>
+
+  <div class="main">
+
+    <!-- ============ 账号 ============ -->
+    <div class="group-label">账号</div>
+
+    <div class="card settings">
+
+      <!-- 腾讯文档 -->
+      <a class="item" href="account-tencent.html">
+        <div class="item-main">
+          <div class="item-title">腾讯文档</div>
+          <div class="item-sub" id="sub-tencent">检测中</div>
+        </div>
+        <span class="item-state" id="state-tencent"><i class="dot"></i>—</span>
+        <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6 4 4 4-4 4"/></svg>
+      </a>
+
+      <!-- WPS -->
+      <a class="item" href="account-wps.html">
+        <div class="item-main">
+          <div class="item-title">WPS</div>
+          <div class="item-sub" id="sub-wps">检测中</div>
+        </div>
+        <span class="item-state" id="state-wps"><i class="dot"></i>—</span>
+        <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6 4 4 4-4 4"/></svg>
+      </a>
+
+    </div>
+
+    <!-- 常用信息：并进账号组，不单独占标题 -->
+    <div class="card settings" style="margin-top:var(--sp-2)">
+
+      <div class="item" data-common="name" data-label="姓名">
+        <div class="item-main">
+          <div class="item-title">姓名</div>
+        </div>
+        <span class="item-val" id="val-name">—</span>
+        <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6 4 4 4-4 4"/></svg>
+      </div>
+
+      <div class="item" data-common="sid" data-label="学号">
+        <div class="item-main">
+          <div class="item-title">学号</div>
+        </div>
+        <span class="item-val" id="val-sid">—</span>
+        <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6 4 4 4-4 4"/></svg>
+      </div>
+
+      <div class="item" data-common="cls" data-label="班级">
+        <div class="item-main">
+          <div class="item-title">班级</div>
+        </div>
+        <span class="item-val" id="val-cls">—</span>
+        <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6 4 4 4-4 4"/></svg>
+      </div>
+
+      <div class="item" data-common="college" data-label="学院">
+        <div class="item-main">
+          <div class="item-title">学院</div>
+        </div>
+        <span class="item-val" id="val-college">—</span>
+        <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6 4 4 4-4 4"/></svg>
+      </div>
+
+      <div class="item" data-common="phone" data-label="手机号">
+        <div class="item-main">
+          <div class="item-title">手机号</div>
+        </div>
+        <span class="item-val" id="val-phone">—</span>
+        <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6 4 4 4-4 4"/></svg>
+      </div>
+
+      <div class="item" data-sw="autoFill">
+        <div class="item-main">
+          <div class="item-title">自动填入表单</div>
+          <div class="item-sub">解析后按题目名自动匹配上面这些</div>
+        </div>
+        <span class="sw on" id="sw-autoFill"></span>
+      </div>
+
+    </div>
+
+    <!-- ============ 外观 ============ -->
+    <div class="group-label">外观</div>
+
+    <div class="card settings">
+      <div class="item">
+        <div class="item-main">
+          <div class="item-title">主题</div>
+        </div>
+        <div class="seg">
+          <span data-theme-set="dark">深色</span>
+          <span data-theme-set="light">浅色</span>
+          <span data-theme-set="auto" class="on">跟随系统</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 发射 ============ -->
+    <div class="group-label">发射</div>
+
+    <div class="card settings">
+
+      <!-- 自动提前量 -->
+      <div class="item" data-sw="autoLead">
+        <div class="item-main">
+          <div class="item-title">自动算提前量</div>
+          <div class="item-sub">按实测网络延迟反推，临发射前重测</div>
+        </div>
+        <span class="sw on" id="sw-autoLead"></span>
+      </div>
+
+      <!-- 手动提前量 -->
+      <div class="item" data-num="lead" data-unit="ms" data-label="提前量">
+        <div class="item-main">
+          <div class="item-title">提前量</div>
+          <div class="item-sub">正数=提前，负数=延后</div>
+        </div>
+        <span class="num" id="num-lead">0 <i>ms</i></span>
+      </div>
+
+      <!-- 补枪间隔 -->
+      <div class="item" data-num="interval" data-unit="ms" data-label="补枪间隔">
+        <div class="item-main">
+          <div class="item-title">补枪间隔</div>
+          <div class="item-sub">撞上「尚未开始」后多久打下一枪</div>
+        </div>
+        <span class="num" id="num-interval">110 <i>ms</i></span>
+      </div>
+
+      <!-- 最大次数 -->
+      <div class="item" data-num="maxTries" data-unit="次" data-label="最大尝试次数">
+        <div class="item-main">
+          <div class="item-title">最大尝试次数</div>
+          <div class="item-sub">到点后最多打几枪</div>
+        </div>
+        <span class="num" id="num-maxTries">60 <i>次</i></span>
+      </div>
+
+    </div>
+
+    <!-- ============ 其他 ============ -->
+    <div class="group-label">其他</div>
+
+    <div class="card settings">
+
+      <div class="item" data-sw="keepAwake">
+        <div class="item-main">
+          <div class="item-title">提交后保持屏幕常亮</div>
+        </div>
+        <span class="sw" id="sw-keepAwake"></span>
+      </div>
+
+      <div class="item" data-sw="showLog">
+        <div class="item-main">
+          <div class="item-title">显示运行日志</div>
+          <div class="item-sub">关掉后在主界面隐藏日志区</div>
+        </div>
+        <span class="sw on" id="sw-showLog"></span>
+      </div>
+
+      <!-- 通知：抢到后要能弹横幅 -->
+      <div class="item" id="itemNotif">
+        <div class="item-main">
+          <div class="item-title">通知</div>
+          <div class="item-sub" id="subNotif">抢到后弹横幅提醒</div>
+        </div>
+        <span class="item-state" id="stateNotif"><i class="dot"></i>—</span>
+        <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6 4 4 4-4 4"/></svg>
+      </div>
+
+      <!-- 检查更新：和上面一样的整行长条 -->
+      <div class="item" id="itemUpdate">
+        <div class="item-main">
+          <div class="item-title">检查更新</div>
+          <div class="item-sub" id="subUpdate">当前 <span id="verText">v1.0.5</span></div>
+        </div>
+        <span class="item-state" id="stateUpdate">检查</span>
+        <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6 4 4 4-4 4"/></svg>
+      </div>
+
+    </div>
+
+    <div class="ver">定时表单助手 v1.0.5</div>
+    <div class="safe-spacer"></div>
+
+  </div>
+
+</div>
+<script>
+/* 设置页：真实数据 */
+(function () {
+  function fill() {
+    // 账号状态
+    ['wps', 'tencent'].forEach(function (pf) {
+      var info = Bridge.accountInfo(pf);
+      var sub = document.getElementById('sub-' + pf);
+      var st = document.getElementById('state-' + pf);
+      if (!info) return;
+      var ok = !!info.loggedIn;
+      if (sub) sub.textContent = ok ? (info.detail || '已登录') : '未登录';
+      if (st) {
+        st.className = 'item-state ' + (ok ? 'on' : '');
+        st.innerHTML = '<i class="dot"></i>' + (ok ? '已登录' : '未登录');
+      }
+    });
+
+    // 数值 + 开关
+    var s = Bridge.getSettings() || {};
+    if (s.num) {
+      ['lead', 'interval', 'maxTries'].forEach(function (k) {
+        var el2 = document.getElementById('num-' + k);
+        if (!el2) return;
+        var unit = {lead: 'ms', interval: 'ms', maxTries: '次'}[k];
+        el2.innerHTML = (s.num[k] != null ? s.num[k] : 0) + ' <i>' + unit + '</i>';
+      });
+    }
+    if (s.sw) {
+      Object.keys(s.sw).forEach(function (k) {
+        var el2 = document.getElementById('sw-' + k);
+        if (el2) el2.classList.toggle('on', !!s.sw[k]);
+      });
+    }
+
+    // 检查更新：整行长条，点一下触发
+    (function () {
+      var row = document.getElementById('itemUpdate');
+      var txt = document.getElementById('verText');
+      var sub = document.getElementById('subUpdate');
+      var st  = document.getElementById('stateUpdate');
+      if (!row) return;
+
+      var ver = 'v1.0.5';
+      if (window.Native && Native.appVersion) {
+        try { ver = 'v' + Native.appVersion(); } catch (e) {}
+      }
+      if (txt) txt.textContent = ver;
+
+      var busy = false;
+      row.addEventListener('click', function () {
+        if (busy) return;
+        if (!(window.Native && Native.checkUpdate)) {
+          if (st) st.textContent = '不支持';
+          return;
+        }
+        busy = true;
+        if (st) st.textContent = '检查中';
+        if (sub) sub.textContent = '正在连服务器…';
+        Native.checkUpdate();
+        setTimeout(function () {
+          busy = false;
+          if (st) st.textContent = '检查';
+          if (sub) sub.textContent = '当前 ' + ver;
+        }, 6000);
+      });
+    })();
+
+    // 通知状态
+    (function () {
+      var st = document.getElementById('stateNotif');
+      var sub = document.getElementById('subNotif');
+      var item = document.getElementById('itemNotif');
+      if (!item) return;
+
+      function paint(ok, why) {
+        if (st) {
+          st.className = 'item-state ' + (ok ? 'on' : '');
+          st.innerHTML = '<i class="dot"></i>' + (ok ? '已开启' : '未开启');
+        }
+        if (sub) sub.textContent = ok ? '抢到后弹横幅提醒' : (why || '点了去系统里打开');
+      }
+
+      item.addEventListener('click', function () {
+        if (window.Native && Native.openNotifSettings) Native.openNotifSettings();
+      });
+
+      if (window.Native && Native.notifState) {
+        var r = null;
+        try { r = JSON.parse(Native.notifState() || 'null'); } catch (e) {}
+        if (r) paint(!!r.enabled, r.reason);
+      } else if (Bridge.hasNative) {
+        paint(false, '这个版本不支持');
+      }
+    })();
+
+    // 常用信息
+    var common = s.common || {};
+    var map = {name: '姓名', sid: '学号', cls: '班级', college: '学院', phone: '手机号'};
+    Object.keys(map).forEach(function (k) {
+      var el = document.getElementById('val-' + k);
+      if (!el) return;
+      var v = common[k];
+      el.textContent = v && String(v).trim() ? v : '未填';
+      el.style.color = v && String(v).trim() ? '' : 'var(--text-3)';
+    });
+  }
+
+  // 常用信息：点一行就编辑
+  document.querySelectorAll('[data-common]').forEach(function (row) {
+    row.addEventListener('click', function (e) {
+      e.preventDefault();
+      var key = row.getAttribute('data-common');
+      var label = row.getAttribute('data-label');
+      var cur = (document.getElementById('val-' + key) || {}).textContent || '';
+      if (cur === '未填') cur = '';
+      Bridge.editCommon(key, label, cur);
+    });
+  });
+
+  // 数值项：点一行就编辑
+  document.querySelectorAll('[data-num]').forEach(function (row) {
+    row.addEventListener('click', function (e) {
+      e.preventDefault();
+      var key = row.getAttribute('data-num');
+      var label = row.getAttribute('data-label');
+      var unit = row.getAttribute('data-unit');
+      var cur = (document.getElementById('num-' + key) || {}).textContent || '';
+      cur = cur.replace(/[^\d-]/g, '');
+      Bridge.editNumber(key, label, unit, cur);
+    });
+  });
+
+  // 开关项：点一下翻转
+  document.querySelectorAll('[data-sw]').forEach(function (row) {
+    row.addEventListener('click', function (e) {
+      e.preventDefault();
+      var key = row.getAttribute('data-sw');
+      var el2 = document.getElementById('sw-' + key);
+      var next = !(el2 && el2.classList.contains('on'));
+      if (el2) el2.classList.toggle('on', next);
+      Bridge.setSwitch(key, next);
+    });
+  });
+
+  Bridge.on('settings', fill);
+  Bridge.on('state', fill);
+  fill();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-state="logged" data-theme="auto">
+<head>
+<script>
+/* 原生环境判定：必须在 CSS 布局前执行，所以放 head 最前面 */
+(function () {
+  var native = (typeof window.Native !== 'undefined');
+  if (native) {
+    document.documentElement.setAttribute('data-native', '1');
+  }
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="dsh-design" content="app">
+<meta name="dsh-states" content="logged:已登录, loggedout:未登录, switching:切换中">
+<title>账号 · 定时表单助手</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="icons.css">
+<style>
+  /* ---------- 账号页 ---------- */
+
+
+
+  /* ---------- 当前账号大卡 ---------- */
+  .account-card {
+    background: var(--surface);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-lg);
+    padding: var(--sp-5) var(--sp-4);
+    text-align: center;
+  }
+
+  .avatar {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto var(--sp-3);
+    border-radius: 50%;
+    background: var(--surface-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-serif);
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: -.02em;
+    font-family: var(--font);
+    font-weight: 600;
+  }
+
+  .acct-name {
+    font-size: var(--fs-lg);
+    color: var(--text);
+    font-weight: 500;
+  }
+  .acct-meta {
+    margin-top: var(--sp-1);
+    font-size: var(--fs-sm);
+    color: var(--text-3);
+  }
+
+  .acct-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: var(--sp-3);
+    padding: 4px 12px;
+    border-radius: var(--r-pill);
+    background: var(--ok-bg);
+    font-size: var(--fs-xs);
+    color: var(--ok);
+  }
+
+  /* ---------- 列表行 ---------- */
+
+
+  .chev { flex: 0 0 auto; color: var(--text-3); }
+
+
+  /* ---------- 未登录态 ---------- */
+  .loggedout-only { display: none; }
+  [data-state="loggedout"] .loggedout-only { display: block; }
+  [data-state="loggedout"] .logged-only { display: none; }
+
+  .empty-box {
+    background: var(--surface);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-lg);
+    padding: var(--sp-6) var(--sp-4);
+    text-align: center;
+  }
+  .empty-title {
+    font-size: var(--fs-lg);
+    color: var(--text);
+    font-weight: 500;
+  }
+  .empty-sub {
+    margin-top: var(--sp-2);
+    font-size: var(--fs-sm);
+    color: var(--text-3);
+    line-height: 1.6;
+  }
+
+  .btn-signin {
+    display: block;
+    width: 100%;
+    height: 50px;
+    margin-top: var(--sp-4);
+    border: 0;
+    border-radius: var(--r-lg);
+    background: var(--primary);
+    color: var(--text-inv);
+    font-family: var(--font);
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--shadow-primary);
+  }
+
+  /* ---------- 切换中：遮罩 ---------- */
+  .switch-mask {
+    display: none;
+    position: fixed;      /* 固定覆盖整个视口，彻底盖住底下内容 */
+    inset: 0;
+    z-index: 100;
+    background: var(--bg);
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: var(--sp-3);
+  }
+  [data-state="switching"] .switch-mask { display: flex; }
+
+  .spinner {
+    width: 26px;
+    height: 26px;
+    border: 2px solid var(--line);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .spinner { animation-duration: 2s; }
+  }
+  .switch-text {
+    font-size: var(--fs-sm);
+    color: var(--text-2);
+  }
+
+  /* 底部说明 */
+  .foot-note {
+    padding: var(--sp-4) var(--sp-2) var(--sp-5);
+    font-size: var(--fs-xs);
+    color: var(--text-3);
+    line-height: 1.7;
+  }
+</style>
+<script src="theme.js"></script>
+<script src="bridge.js"></script>
+</head>
+<body>
+<div class="phone">
+
+  <div class="statusbar">
+    <span>16:52</span>
+    <span class="icons">
+      <svg class="icon icon-xs" viewBox="0 0 24 24"><path d="M2 20v-4M7 20v-8M12 20v-12M17 20V4" stroke-width="2.4"/></svg>
+      <svg class="icon icon-xs" viewBox="0 0 24 24" style="width:15px;height:12px"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 15.8a5.6 5.6 0 0 1 7 0"/><circle cx="12" cy="19.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+      <svg class="icon icon-xs" viewBox="0 0 24 24" style="width:24px;height:12px"><rect x="2" y="7" width="17" height="10" rx="2.6"/><path d="M22 11v2"/><rect x="4.2" y="9.2" width="11" height="5.6" rx="1.4" fill="currentColor" stroke="none"/></svg>
+    </span>
+  </div>
+
+  <div class="nav">
+    <a class="nav-back" href="settings.html" data-back aria-label="返回">
+      <svg class="icon icon-md" viewBox="0 0 24 24" ><path d="m15 18-6-6 6-6"/></svg>
+    </a>
+    <span class="nav-title">腾讯文档</span>
+  </div>
+
+  <div class="main">
+
+    <!-- ============ 已登录 ============ -->
+    <div class="logged-only">
+
+      <div class="account-card" style="margin-top:var(--sp-2)">
+        <div class="avatar" id="acctAvatar">—</div>
+        <div class="acct-name" id="acctName">未登录</div>
+        <div class="acct-meta" id="acctMeta">—</div>
+        <div class="acct-badge" id="acctBadge"><i class="dot"></i>检查中</div>
+      </div>
+
+      <div class="group-label">账号操作</div>
+
+      <div class="card settings">
+        <a class="item" href="#" data-acct="switch" style="text-decoration:none;color:inherit">
+          <div class="item-main">
+            <div class="item-title">切换账号</div>
+            <div class="item-sub">退出当前账号，扫新的微信码登录</div>
+          </div>
+          <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6 4 4 4-4 4"/></svg>
+        </a>
+
+        <div class="item" data-acct="recheck">
+          <div class="item-main">
+            <div class="item-title">重新检测登录</div>
+            <div class="item-sub">登录失效时可以试一次</div>
+          </div>
+          <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6 4 4 4-4 4"/></svg>
+        </div>
+
+        <a class="item danger" href="#" data-acct="logout" style="text-decoration:none;color:inherit">
+          <div class="item-main">
+            <div class="item-title">退出登录</div>
+          </div>
+        </a>
+      </div>
+
+      <div class="foot-note">
+        登录状态只保存在这台手机上，不会上传。退出后需要重新扫码才能继续使用腾讯文档的表单。
+      </div>
+
+    </div>
+
+    <!-- ============ 未登录 ============ -->
+    <div class="loggedout-only">
+      <div class="empty-box" style="margin-top:var(--sp-2)">
+        <div class="empty-title">还没有登录</div>
+        <div class="empty-sub">
+          腾讯文档的表单需要微信扫码登录<br>
+          登录一次就够，之后一直有效
+        </div>
+        <button class="btn-signin" id="btnSignIn" data-acct="login">扫码登录腾讯文档</button>
+      </div>
+
+      <div class="foot-note">
+        只用于填写 docs.qq.com 的收集表。登录状态存在本机，不上传。
+      </div>
+    </div>
+
+    <div class="safe-spacer"></div>
+  </div>
+
+  <!-- 切换中遮罩 -->
+  <div class="switch-mask">
+    <div class="spinner"></div>
+    <div class="switch-text">正在退出并准备扫码…</div>
+  </div>
+
+</div>
+<script>
+/* 账号详情：真实数据 */
+(function () {
+  var PF = 'tencent';
+
+  function render() {
+    var info = Bridge.accountInfo(PF) || {};
+    var ok = !!info.loggedIn;
+
+    document.documentElement.setAttribute('data-state', ok ? 'logged' : 'loggedout');
+
+    var av = document.getElementById('acctAvatar');
+    var nm = document.getElementById('acctName');
+    var mt = document.getElementById('acctMeta');
+    var bd = document.getElementById('acctBadge');
+
+    if (av) av.textContent = ok ? (PF === 'wps' ? 'W' : '腾') : '?';
+    if (nm) nm.textContent = ok ? (info.name || '已登录账号') : '还没有登录';
+    if (mt) mt.textContent = ok ? (info.detail || '') : '点下面按钮登录';
+    if (bd) bd.innerHTML = '<i class="dot"></i>' + (ok ? '登录有效' : '未登录');
+  }
+
+  // 切换 / 退出 / 重新检测
+  var btns = document.querySelectorAll('[data-acct]');
+  btns.forEach(function (b) {
+    b.addEventListener('click', function (e) {
+      var act = b.getAttribute('data-acct');
+      if (act === 'logout') { e.preventDefault(); Bridge.logout(PF); }
+      else if (act === 'recheck') { e.preventDefault(); Bridge.recheck(PF); }
+      else if (act === 'switch') { e.preventDefault(); Bridge.logout(PF); setTimeout(function(){ Bridge.openLogin(PF); }, 300); }
+      else if (act === 'login') { e.preventDefault(); Bridge.openLogin(PF); }
+    });
+  });
+
+  Bridge.on('state', render);
+  Bridge.on('settings', render);
+  render();
+})();
+</script>
+</body>
+</html>

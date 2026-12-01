@@ -1,0 +1,32 @@
+/* ============================================================
+   图标系统 —— 统一的线性图标（24×24 网格）
+   规则：
+     · viewBox 一律 0 0 24 24
+     · 线宽 1.75（小尺寸用 2 保证可见）
+     · stroke-linecap/linejoin = round
+     · 只用 currentColor，不写死颜色
+     · 视觉重心落在 24×24 的 20×20 安全区内
+   ============================================================ */
+
+.icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  vertical-align: middle;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 尺寸档位 */
+.icon-xs { width: 14px; height: 14px; }
+.icon-sm { width: 16px; height: 16px; }
+.icon-md { width: 18px; height: 18px; }
+.icon-lg { width: 22px; height: 22px; }
+
+/* 小尺寸时线宽加粗，避免发虚 */
+.icon-xs, .icon-sm { stroke-width: 2; }
+
+/* 实心图标（状态点等） */
+.icon-solid { fill: currentColor; stroke: none; }

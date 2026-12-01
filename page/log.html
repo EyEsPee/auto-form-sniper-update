@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="auto">
+<head>
+<script>
+/* 原生环境判定：必须在 CSS 布局前执行，所以放 head 最前面 */
+(function () {
+  var native = (typeof window.Native !== 'undefined');
+  if (native) {
+    document.documentElement.setAttribute('data-native', '1');
+  }
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="dsh-design" content="app">
+<title>运行日志 · 定时表单助手</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="icons.css">
+<script src="theme.js"></script>
+<style>
+  /* ---------- 日志页：整页铺满，只有中间滚 ---------- */
+  .nav {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: clamp(40px, 6.5vh, 56px) var(--sp-4) var(--sp-2) 0;
+    flex-shrink: 0;
+  }
+  .nav-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-left: -10px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    text-decoration: none;
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+  .nav-title {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--fs-xl);
+    font-weight: 600;
+    letter-spacing: -.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+
+  /* 筛选条 */
+  .filters {
+    flex: 0 0 auto;
+    display: flex;
+    gap: var(--sp-2);
+    padding: 0 var(--sp-4) var(--sp-2);
+    flex: 0 0 auto;
+  }
+  .chip {
+    height: 44px;
+    padding: 0 14px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text-2);
+    font-family: var(--font);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background var(--dur) var(--ease), transform var(--dur) var(--ease);
+  }
+  .chip:active { transform: scale(.96); }
+  .chip.on {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+    font-weight: 500;
+  }
+
+  /* 日志主体：占满剩余高度 */
+  .logwrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    flex-shrink: 1;
+    margin: 0 var(--sp-4);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .logbody {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--sp-3);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    line-height: 1.75;
+    color: var(--log-text);
+    scrollbar-width: none;            /* 隐藏滚动条 */
+    -ms-overflow-style: none;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .logbody::-webkit-scrollbar { display: none; }
+
+  .ln {
+    display: flex;
+    gap: var(--sp-2);
+    padding: 2px 0;
+    border-radius: 4px;
+  }
+  .ln .t {
+    flex: 0 0 auto;
+    color: var(--log-time);
+    font-variant-numeric: tabular-nums;
+  }
+  .ln .m { flex: 1; min-width: 0; word-break: break-word; }
+  .ln.ok  .m { color: var(--ok); }
+  .ln.er  .m { color: var(--err); }
+  .ln.hi  .m { color: var(--accent); }
+
+  /* 分类筛选时隐藏 */
+  .filters[data-only="ok"] .ln:not(.ok) { display: none; }
+  .filters[data-only="er"] .ln:not(.er) { display: none; }
+
+  /* 底部状态条 */
+  .logfoot {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    padding: 6px var(--sp-3);
+    border-top: 1px solid var(--line-soft);
+    font-size: var(--fs-xs);
+    color: var(--text-3);
+  }
+  .follow-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ok);
+  }
+  .follow-tag.paused { color: var(--text-3); }
+  .follow-tag .dot { width: 5px; height: 5px; }
+
+  /* 回到底部的浮动按钮 */
+  .to-bottom {
+    position: absolute;
+    right: var(--sp-4);
+    bottom: calc(52px + max(34px, env(safe-area-inset-bottom, 0px)));
+    display: none;
+    align-items: center;
+    gap: 5px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    color: var(--text-2);
+    font-family: var(--font);
+    font-size: var(--fs-xs);
+    cursor: pointer;
+    box-shadow: var(--shadow-2);
+    z-index: 5;
+  }
+  .to-bottom.show { display: inline-flex; }
+
+  /* 空状态 */
+  .empty {
+    padding: var(--sp-6) var(--sp-4);
+    text-align: center;
+    color: var(--text-3);
+    font-family: var(--font);
+    font-size: var(--fs-sm);
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <div class="statusbar">
+    <span>17:12</span>
+    <span class="icons">
+      <svg class="icon icon-xs" viewBox="0 0 24 24"><path d="M2 20v-4M7 20v-8M12 20v-12M17 20V4" stroke-width="2.4"/></svg>
+      <svg class="icon icon-xs" viewBox="0 0 24 24" style="width:15px;height:12px"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 15.8a5.6 5.6 0 0 1 7 0"/><circle cx="12" cy="19.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+      <svg class="icon icon-xs" viewBox="0 0 24 24" style="width:24px;height:12px"><rect x="2" y="7" width="17" height="10" rx="2.6"/><path d="M22 11v2"/><rect x="4.2" y="9.2" width="11" height="5.6" rx="1.4" fill="currentColor" stroke="none"/></svg>
+    </span>
+  </div>
+
+  <div class="nav">
+    <a class="nav-back" href="index.html" aria-label="返回">
+      <svg class="icon icon-md" viewBox="0 0 24 24" ><path d="m15 18-6-6 6-6"/></svg>
+    </a>
+    <span class="nav-title">运行日志</span>
+    <div class="nav-actions">
+      <button class="btn-sm" id="btnCopy">
+        <svg class="icon icon-xs" viewBox="0 0 24 24" ><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        复制
+      </button>
+      <button class="btn-sm btn-sm-ghost" id="btnClear">
+        <svg class="icon icon-xs" viewBox="0 0 24 24" ><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6M14 11v6"/></svg>
+        清空
+      </button>
+    </div>
+  </div>
+
+  <div class="filters" id="filters">
+    <button class="chip on" data-only="all">全部</button>
+    <button class="chip" data-only="ok">成功</button>
+    <button class="chip" data-only="er">错误</button>
+  </div>
+
+  <div class="logwrap">
+    <div class="logbody" id="logbody">
+      <div class="empty">暂无日志</div>
+    </div>
+
+    <div class="logfoot">
+      <span id="count">共 0 条</span>
+      <span class="follow-tag" id="followTag"><i class="dot"></i>跟随最新</span>
+    </div>
+  </div>
+
+  <button class="to-bottom" id="toBottom">
+    <svg class="icon icon-xs" viewBox="0 0 24 24" ><path d="M12 4v16M6 14l6 6 6-6"/></svg>
+    回到底部
+  </button>
+
+  <div class="safe-spacer"></div>
+</div>
+
+<script>
+(function () {
+  var body = document.getElementById('logbody');
+  var followTag = document.getElementById('followTag');
+  var toBottom = document.getElementById('toBottom');
+  var STICK = 28;          // 离底 28px 以内算「在最底」
+  var follow = true;       // 是否自动跟随
+
+  /** 是否贴近底部 */
+  function atBottom() {
+    return body.scrollHeight - body.scrollTop - body.clientHeight <= STICK;
+  }
+
+  /** 滚到最底 */
+  function scrollToEnd(smooth) {
+    body.scrollTo({ top: body.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+  }
+
+  /** 更新跟随状态显示 */
+  function syncFollow() {
+    followTag.classList.toggle('paused', !follow);
+    followTag.innerHTML = follow
+      ? '<i class="dot"></i>跟随最新'
+      : '<i class="dot"></i>已暂停跟随';
+    toBottom.classList.toggle('show', !follow);
+  }
+
+  // 用户一拖就停跟随；拖回底部自动恢复
+  body.addEventListener('scroll', function () {
+    var bottom = atBottom();
+    if (follow && !bottom) { follow = false; syncFollow(); }
+    else if (!follow && bottom) { follow = true; syncFollow(); }
+  }, { passive: true });
+
+  // 手指按下也停跟随（防止正在拖时被新内容拽走）
+  body.addEventListener('touchstart', function () {
+    if (follow) { follow = false; syncFollow(); }
+  }, { passive: true });
+
+  // 回到底部按钮
+  toBottom.addEventListener('click', function () {
+    follow = true; syncFollow(); scrollToEnd(true);
+  });
+
+  // 新内容：跟随中才自动滚
+  function appendLine(time, text, kind) {
+    var d = document.createElement('div');
+    d.className = 'ln' + (kind ? ' ' + kind : '');
+    d.innerHTML = '<span class="t">' + time + '</span><span class="m">' + text + '</span>';
+    body.appendChild(d);
+    updateCount();
+    if (follow) scrollToEnd(false);
+  }
+
+  function updateCount() {
+    var n = body.querySelectorAll('.ln').length;
+    document.getElementById('count').textContent = '共 ' + n + ' 条';
+  }
+
+  // 筛选
+  document.getElementById('filters').addEventListener('click', function (e) {
+    var chip = e.target.closest('.chip');
+    if (!chip) return;
+    this.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('on'); });
+    chip.classList.add('on');
+    this.setAttribute('data-only', chip.getAttribute('data-only'));
+  });
+
+  // 复制
+  document.getElementById('btnCopy').addEventListener('click', function () {
+    var txt = Array.prototype.map.call(body.querySelectorAll('.ln'), function (l) {
+      return l.querySelector('.t').textContent + '  ' + l.querySelector('.m').textContent;
+    }).join('\n');
+    if (navigator.clipboard) navigator.clipboard.writeText(txt);
+  });
+
+  // 清空
+  document.getElementById('btnClear').addEventListener('click', function () {
+    body.innerHTML = '<div class="empty">日志已清空</div>';
+    updateCount();
+    follow = true; syncFollow();
+  });
+
+  // 初始：贴底
+  scrollToEnd(false);
+  updateCount();
+
+  // 给原生调：window.DSHLog.append('17:12:00.297', '文本', 'ok')
+  window.DSHLog = { append: appendLine, followToEnd: function () { follow = true; syncFollow(); scrollToEnd(true); } };
+
+})();
+</script>
+</body>
+</html>
