@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "base": "https://gh-proxy.com/https://raw.githubusercontent.com/EyEsPee/auto-form-sniper-update/main/page/",
-  "notes": "设置页底部加热更新测试标记"
+  "notes": "恢复设置页底部文案"
 }
