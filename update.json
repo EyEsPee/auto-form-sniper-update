@@ -1,9 +1,9 @@
 {
-  "version": "1.0.5",
-  "versionCode": 4,
+  "version": "1.0.9",
+  "versionCode": 9,
   "url": "https://raw.githubusercontent.com/EyEsPee/auto-form-sniper-update/main/apk/%E5%AE%9A%E6%97%B6%E8%A1%A8%E5%8D%95%E5%8A%A9%E6%89%8B.apk",
   "page": "",
-  "notes": "页面版本清单多源取最大；修复镜像缓存导致看不到新版",
+  "notes": "进度条测试\n- 下载时显示百分比和已下载大小\n- 下载完成自动跳安装",
   "sha256": "6ac578e2f74a584d60eeb1e690c31056074867a79e8ea79e6c47193c8c360dce",
   "size": 650873,
   "force": false,
