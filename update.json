@@ -1,11 +1,11 @@
 {
-  "version": "1.0.4",
-  "versionCode": 2,
+  "version": "1.0.5",
+  "versionCode": 3,
   "url": "",
   "page": "",
-  "notes": "",
+  "notes": "首发版本。",
   "sha256": "",
-  "size": 0,
+  "size": 646777,
   "force": false,
   "publishedAt": "2026-12-01"
 }
