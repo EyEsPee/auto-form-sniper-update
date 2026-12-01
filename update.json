@@ -1,11 +1,11 @@
 {
   "version": "1.0.5",
-  "versionCode": 3,
+  "versionCode": 4,
   "url": "https://raw.githubusercontent.com/EyEsPee/auto-form-sniper-update/main/apk/%E5%AE%9A%E6%97%B6%E8%A1%A8%E5%8D%95%E5%8A%A9%E6%89%8B.apk",
   "page": "",
-  "notes": "新功能\n- 启动自动检查更新，可立即更新 / 忽略 / 不再提醒这个版本\n- 设置页「检查更新」\n\n修复\n- 提交版本号取错导致「超时未提交」\n- 主题跟随系统失效\n- 页面上下抖动",
-  "sha256": "",
-  "size": 646777,
+  "notes": "页面版本清单多源取最大；修复镜像缓存导致看不到新版",
+  "sha256": "6ac578e2f74a584d60eeb1e690c31056074867a79e8ea79e6c47193c8c360dce",
+  "size": 650873,
   "force": false,
   "publishedAt": "2026-12-01"
 }
