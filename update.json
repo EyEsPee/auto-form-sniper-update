@@ -1,9 +1,9 @@
 {
-  "version": "1.0.6",
-  "versionCode": 10,
+  "version": "1.0.7",
+  "versionCode": 11,
   "url": "https://raw.githubusercontent.com/EyEsPee/auto-form-sniper-update/main/apk/%E5%AE%9A%E6%97%B6%E8%A1%A8%E5%8D%95%E5%8A%A9%E6%89%8B.apk",
   "page": "",
-  "notes": "修复：下载进度条不显示、下载完后不自动跳安装。\n加入安装权限；下载走镜像优先，解决卡 0 字节。",
+  "notes": "测试更新流程",
   "sha256": "24af95dc87242b9e82caec9719b0139c073ab9216ad0ba2e3ccd3c953eb31611",
   "size": 618045,
   "force": false,
